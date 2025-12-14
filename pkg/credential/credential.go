@@ -3,6 +3,8 @@ package credential
 import (
 	"crypto/ecdsa"
 	"errors"
+	"sort"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -156,24 +158,42 @@ func (c *Credential) Validate() error {
 }
 
 // GetAllMessages returns all attributes as byte slices for signing/verification
+// Must match prepareMessagesForSigning in issuer/service.go
 func (c *Credential) GetAllMessages() [][]byte {
 	var messages [][]byte
 
-	// Include credential metadata
+	// Include credential metadata in same order as issuer prepareMessagesForSigning
 	messages = append(messages, []byte(c.ID))
-	messages = append(messages, []byte(c.Type))
 	messages = append(messages, []byte(c.IssuerID))
 	messages = append(messages, []byte(c.HolderID))
+	messages = append(messages, []byte(c.Type))
+	messages = append(messages, []byte(c.IssuedAt.Format(time.RFC3339)))
+	if c.ExpiresAt != nil {
+		messages = append(messages, []byte(c.ExpiresAt.Format(time.RFC3339)))
+	}
 
-	// Include public attributes
-	for name, attr := range c.Attributes {
-		messages = append(messages, []byte(name))
+	// Include attributes (values only, not names)
+	// Sort by name to match prepareMessagesForSigning order
+	attrNames := make([]string, 0, len(c.Attributes))
+	for name := range c.Attributes {
+		attrNames = append(attrNames, name)
+	}
+	sort.Strings(attrNames)
+
+	for _, name := range attrNames {
+		attr := c.Attributes[name]
 		messages = append(messages, attr.toBytes())
 	}
 
-	// Include hidden attributes
-	for name, attr := range c.HiddenAttributes {
-		messages = append(messages, []byte(name))
+	// Include hidden attributes (values only)
+	hiddenNames := make([]string, 0, len(c.HiddenAttributes))
+	for name := range c.HiddenAttributes {
+		hiddenNames = append(hiddenNames, name)
+	}
+	sort.Strings(hiddenNames)
+
+	for _, name := range hiddenNames {
+		attr := c.HiddenAttributes[name]
 		messages = append(messages, attr.toBytes())
 	}
 
@@ -206,7 +226,18 @@ func (av *AttributeValue) toBytes() []byte {
 	case TypeString:
 		return []byte(av.Value.(string))
 	case TypeInt:
-		return []byte(string(rune(av.Value.(int))))
+		// Handle both int and float64 (from JSON unmarshaling)
+		// Must match valueToBytes in issuer/service.go
+		switch v := av.Value.(type) {
+		case int:
+			return []byte(strconv.Itoa(v))
+		case float64:
+			return []byte(strconv.FormatFloat(v, 'f', -1, 64))
+		case int64:
+			return []byte(strconv.FormatInt(v, 10))
+		default:
+			return []byte{}
+		}
 	case TypeBool:
 		if av.Value.(bool) {
 			return []byte{1}

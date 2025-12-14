@@ -185,11 +185,11 @@ func (s *Service) VerifyPresentation(req *VerificationRequest) (*VerificationRes
 	if req.IssuerPublicKey == nil {
 		errors = append(errors, "issuer public key required")
 	} else {
-		// Extract disclosed messages and indices
+		// Extract disclosed messages and indices from presentation
 		disclosedMessages := make([][]byte, 0)
 		disclosedIndices := make([]int, 0)
 
-		for i, attrName := range challenge.RequestedAttrs {
+		for _, attrName := range challenge.RequestedAttrs {
 			if attr, exists := req.Presentation.DisclosedAttributes[attrName]; exists {
 				// Convert attribute value to bytes
 				valueBytes, err := attributeValueToBytes(attr.Value)
@@ -198,7 +198,13 @@ func (s *Service) VerifyPresentation(req *VerificationRequest) (*VerificationRes
 					continue
 				}
 				disclosedMessages = append(disclosedMessages, valueBytes)
-				disclosedIndices = append(disclosedIndices, i)
+
+				// Get the actual message index from the presentation
+				if idx, ok := req.Presentation.DisclosedIndices[attrName]; ok {
+					disclosedIndices = append(disclosedIndices, idx)
+				} else {
+					errors = append(errors, fmt.Sprintf("disclosed index not found for attribute '%s'", attrName))
+				}
 			}
 		}
 

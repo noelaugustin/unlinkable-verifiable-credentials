@@ -2,6 +2,7 @@ package issuer
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"time"
 
@@ -113,7 +114,15 @@ func prepareMessagesForSigning(cred *credential.Credential) ([][]byte, error) {
 	}
 
 	// Add attributes (in a consistent order - sorted by name)
-	for name, attr := range cred.Attributes {
+	// Sort attribute names to ensure consistent ordering
+	attrNames := make([]string, 0, len(cred.Attributes))
+	for name := range cred.Attributes {
+		attrNames = append(attrNames, name)
+	}
+	sort.Strings(attrNames)
+
+	for _, name := range attrNames {
+		attr := cred.Attributes[name]
 		valueBytes, err := valueToBytes(attr.Value)
 		if err != nil {
 			return nil, fmt.Errorf("failed to convert attribute %s: %w", name, err)

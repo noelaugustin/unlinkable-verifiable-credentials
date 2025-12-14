@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/naugustin/unlinkability/pkg/credential"
-	"github.com/naugustin/unlinkability/pkg/crypto/bbsplus"
 	"github.com/naugustin/unlinkability/pkg/policy"
 	"github.com/naugustin/unlinkability/pkg/protocol/presentation"
 	"github.com/stretchr/testify/assert"
@@ -99,7 +98,10 @@ func TestHandleVerifyPresentation(t *testing.T) {
 		DisclosedAttributes: map[string]*credential.AttributeValue{
 			"age": {Type: credential.TypeInt, Value: 25},
 		},
-		Proof: &bbsplus.Proof{},
+		DisclosedIndices: map[string]int{
+			"age": 6,
+		},
+		Proof: nil, // Will fail verification but allows JSON marshaling
 	}
 
 	verifyReq := &VerificationRequest{

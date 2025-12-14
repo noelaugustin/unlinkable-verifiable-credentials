@@ -3,6 +3,7 @@ package presentation
 import (
 	"crypto/ecdsa"
 	"errors"
+	"sort"
 	"time"
 
 	"github.com/naugustin/unlinkability/pkg/credential"
@@ -46,6 +47,8 @@ type Presentation struct {
 	CredentialType string
 	// DisclosedAttributes contains the revealed attributes
 	DisclosedAttributes map[string]*credential.AttributeValue
+	// DisclosedIndices maps attribute names to their message indices (for verification)
+	DisclosedIndices map[string]int `json:"disclosed_indices"`
 	// Proof is the BBS+ selective disclosure proof
 	Proof *bbsplus.Proof
 	// DeduplicationSignal is the optional verifier-scoped pseudonym
@@ -93,19 +96,48 @@ func (g *Generator) GeneratePresentation(
 
 	// Prepare disclosed attributes
 	disclosedAttrs := make(map[string]*credential.AttributeValue)
-	disclosedIndices := []int{}
 
-	for i, attrName := range req.RequestedAttributes {
+	// Generate all messages to find attribute indices
+	messages := cred.GetAllMessages()
+
+	// Build a map from attribute name to message index
+	// Messages are: ID, IssuerID, HolderID, Type, IssuedAt, ExpiresAt, then sorted attributes
+	metadataCount := 5 // ID, IssuerID, HolderID, Type, IssuedAt
+	if cred.ExpiresAt != nil {
+		metadataCount = 6 // Add ExpiresAt
+	}
+
+	// Get sorted attribute names to match GetAllMessages order
+	attrNames := make([]string, 0, len(cred.Attributes))
+	for name := range cred.Attributes {
+		attrNames = append(attrNames, name)
+	}
+	sort.Strings(attrNames)
+
+	// Build index map
+	attrIndexMap := make(map[string]int)
+	for i, name := range attrNames {
+		attrIndexMap[name] = metadataCount + i
+	}
+
+	// Find indices for requested attributes
+	disclosedIndices := []int{}
+	disclosedIndexMap := make(map[string]int)
+	for _, attrName := range req.RequestedAttributes {
 		attr, exists := cred.GetAttribute(attrName)
 		if !exists {
 			return nil, ErrMissingAttribute
 		}
 		disclosedAttrs[attrName] = attr
-		disclosedIndices = append(disclosedIndices, i)
+
+		// Get the message index for this attribute
+		if idx, ok := attrIndexMap[attrName]; ok {
+			disclosedIndices = append(disclosedIndices, idx)
+			disclosedIndexMap[attrName] = idx
+		}
 	}
 
 	// Generate BBS+ proof with selective disclosure
-	messages := cred.GetAllMessages()
 	proof, err := cred.IssuerSignature.CreateProof(
 		cred.IssuerPublicKey,
 		messages,
@@ -113,9 +145,7 @@ func (g *Generator) GeneratePresentation(
 	)
 	if err != nil {
 		return nil, err
-	}
-
-	// Generate deduplication signal if required
+	} // Generate deduplication signal if required
 	var deduplicationSignal string
 	if req.DeduplicationMode != policy.ModeUnlinkable {
 		if req.Purpose != "" {
@@ -136,6 +166,7 @@ func (g *Generator) GeneratePresentation(
 		CredentialID:        cred.ID,
 		CredentialType:      cred.Type,
 		DisclosedAttributes: disclosedAttrs,
+		DisclosedIndices:    disclosedIndexMap,
 		Proof:               proof,
 		DeduplicationSignal: deduplicationSignal,
 		Mode:                req.DeduplicationMode,
