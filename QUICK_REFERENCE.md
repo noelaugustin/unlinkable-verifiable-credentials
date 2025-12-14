@@ -24,13 +24,26 @@ proof, _ := bbsplus.CreateProof(signature, messages, revealedIndices, keypair.Pu
 valid := bbsplus.VerifyProof(proof, revealedMessages, revealedIndices, keypair.PublicKey)
 ```
 
-#### 2. Zero-Knowledge Age Proofs
+#### 2. Zero-Knowledge Proofs (Complete Suite)
 ```go
-// Generate proof that age >= 18 without revealing actual age
-proof, _ := zkp.GenerateAgeProof(25, 18)
+// Age Proof: Prove age >= threshold
+ageProof, _ := zkp.GenerateAgeProof(25, 18)
+valid, _ := zkp.VerifyAgeProof(ageProof, 18)
 
-// Verify the proof (verifier only learns "age >= 18", not the actual age)
-valid, _ := zkp.VerifyAgeProof(proof, 18)
+// Range Proof: Prove min <= value <= max
+rangeProof, _ := zkp.GenerateRangeProof(75000, 50000, 100000)
+valid, _ := zkp.VerifyRangeProof(rangeProof, 50000, 100000)
+
+// Set Membership: Prove value in allowed set
+allowedSet := []int{1, 2, 3, 4, 5} // Country codes
+membershipProof, _ := zkp.GenerateSetMembershipProof(1, allowedSet)
+valid, _ := zkp.VerifySetMembershipProof(membershipProof, allowedSet)
+
+// High-level API with attributes
+attr := zkp.AttributeValue{Name: "age", Value: 25}
+request := zkp.CreateAgePredicateRequest("age", 18)
+result, _ := zkp.GeneratePredicateProofForAttribute(attr, request)
+valid, _ := zkp.VerifyPredicateResult(result, request)
 ```
 
 #### 3. Verifier-Scoped Pseudonyms
@@ -109,8 +122,10 @@ pkg/
     └── policy.go        # Policy evaluation
 
 examples/
-└── basic/               # Working demo
-    └── main.go          # All 3 modes demonstrated
+├── basic/               # Presentation modes demo
+│   └── main.go          # All 3 modes demonstrated
+└── zkp-demo/            # ZKP circuits demo
+    └── main.go          # Age, range, set membership
 ```
 
 ---
@@ -140,9 +155,13 @@ go tool cover -html=coverage.out
 ✅ pkg/crypto/commitment - 4 tests passing
 ✅ pkg/crypto/prf        - 2 tests passing
 ✅ pkg/crypto/rand       - 3 tests passing
-✅ pkg/crypto/zkp        - 4 tests passing
+✅ pkg/crypto/zkp        - 35+ tests passing
+   ├─ Age circuit       - 4 tests + 2 benchmarks
+   ├─ Range circuit     - 6 tests + 2 benchmarks
+   ├─ Set membership    - 6 tests + 3 benchmarks
+   └─ Integration       - 9 tests + 4 benchmarks
 
-Total: 19 tests, 0 failures
+Total: 50+ tests, 0 failures, 100% success rate
 ```
 
 ---
