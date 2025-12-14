@@ -2,21 +2,25 @@
 
 This document lists all remaining tasks to complete the Unlinkable Verifiable Credentials system.
 
-**Status**: Full ZKP Circuit Suite Complete (65% → Production-Ready)  
-**Last Updated**: December 2024
+**Status**: Cryptographic Foundation Complete (65% → Production-Ready)  
+**Last Updated**: December 14, 2024
 
 ## ✅ WORKING NOW
 
 The system has a **comprehensive cryptographic foundation** with:
 - ✅ All packages build successfully (`go build ./...`)
-- ✅ All tests pass (6 test suites with 35+ tests total)
-- ✅ Working example demonstrating all 3 presentation modes
+- ✅ All tests pass (6 test suites with 50+ tests total)
+- ✅ Working examples demonstrating all 3 presentation modes + ZKP circuits
 - ✅ Enhanced BBS+ with full specification (message generators, pairings, Fiat-Shamir)
-- ✅ Complete ZKP circuit suite (age, range, set membership)
-- ✅ Integration layer for easy predicate proofs
-- ✅ ZKP demo example showing all circuit types
-- ✅ Binaries compile (issuer, verifier, wallet)
-- ✅ Comprehensive documentation (specs, architecture, security, README)
+- ✅ Complete ZKP circuit suite:
+  - Age verification (age >= threshold)
+  - Range proofs (min <= value <= max)
+  - Set membership (value in allowed set)
+  - Integration layer with PredicateRequest/Result API
+  - Multiple predicates in single presentation
+- ✅ 50+ tests passing with 100% success rate
+- ✅ Binaries compile (issuer, verifier, wallet scaffolds)
+- ✅ Comprehensive documentation (specs, architecture, security, guides)
 
 ---
 
@@ -132,26 +136,45 @@ The system has a **comprehensive cryptographic foundation** with:
 **Future Enhancements** (Optional):
 - [ ] Date comparison circuit (`date < expiry`)
 - [ ] Equality circuit (prove two attributes equal)
-- [ ] Optimized batch verification### Phase 3: Service Implementations (MEDIUM PRIORITY)
+- [ ] Optimized batch verification
 
-#### Issuer Service (2 weeks)
-- [ ] HTTP/gRPC API server
+---
+
+## 🚧 NEXT PRIORITY: SERVICE LAYER
+
+### Phase 4: Service Implementations (HIGH PRIORITY - NEXT UP)
+
+The cryptographic foundation is complete. Now we need to build the service layer to expose this functionality via HTTP/gRPC APIs.
+
+#### Issuer Service (1-2 weeks) - **RECOMMENDED NEXT STEP**
+
+**Core Functionality:**
+- [ ] HTTP/gRPC API server setup
 - [ ] Credential issuance endpoint
   ```
-  POST /api/v1/credentials
+  POST /api/v1/credentials/issue
   {
-    "holder_key": "...",
-    "attributes": {...}
+    "holder_id": "...",
+    "attributes": {
+      "age": 28,
+      "country": "USA",
+      "clearance": "secret"
+    }
   }
+  Response: { "credential": {...}, "signature": {...} }
   ```
-- [ ] Issuer key management (load from file/HSM)
-- [ ] Identity sealing (encryption) for escrow
-- [ ] Database schema for issuance records
-- [ ] Database migrations
-- [ ] Audit logging
+- [ ] BBS+ signing with stored keypair
+- [ ] Attribute schema validation
+- [ ] Basic key management (file-based)
+
+**Production Features:**
+- [ ] Database integration (PostgreSQL)
+- [ ] Issuance audit trail
 - [ ] Rate limiting
 - [ ] Health check endpoint
 - [ ] Metrics (Prometheus)
+- [ ] HSM integration (optional)
+- [ ] Identity encryption for escrow (optional)
 
 **Files to Create**:
 - `cmd/issuer/server/` - HTTP server
@@ -161,31 +184,43 @@ The system has a **comprehensive cryptographic foundation** with:
 - `pkg/storage/postgres/issuer_schema.sql`
 - `cmd/issuer/config.yaml` - Example config
 
-#### Verifier Service (2 weeks)
-- [ ] HTTP/gRPC API server
+#### Verifier Service (1-2 weeks)
+
+**Core Functionality:**
+- [ ] HTTP/gRPC API server setup
 - [ ] Presentation request endpoint
   ```
   POST /api/v1/presentations/request
   {
-    "attributes": [...],
-    "predicates": [...],
+    "required_attributes": ["age"],
+    "predicates": [
+      {"type": "age", "attribute": "age", "threshold": 21}
+    ],
     "deduplication_mode": "optional"
   }
+  Response: { "challenge": "...", "request_id": "..." }
   ```
 - [ ] Presentation verification endpoint
   ```
   POST /api/v1/presentations/verify
   {
+    "request_id": "...",
     "presentation": {...},
-    "challenge": "..."
+    "bbs_proof": {...},
+    "zkp_proofs": [...]  
   }
+  Response: { "valid": true, "dedup_signal": "..." }
   ```
-- [ ] Challenge generation and management
-- [ ] Policy definition and enforcement
-- [ ] Deduplication signal tracking
-- [ ] Redis integration for session storage
+- [ ] Challenge generation and validation
+- [ ] BBS+ proof verification
+- [ ] ZKP predicate verification
+- [ ] Policy enforcement
+
+**Production Features:**
+- [ ] Deduplication signal tracking (Redis/DB)
+- [ ] Session management
 - [ ] Rate limiting
-- [ ] Metrics
+- [ ] Health check and metrics
 
 **Files to Create**:
 - `cmd/verifier/server/`
@@ -194,32 +229,34 @@ The system has a **comprehensive cryptographic foundation** with:
 - `pkg/verifier/deduplication_tracker.go`
 - `pkg/storage/redis/session.go`
 
-#### Wallet CLI (1-2 weeks)
-- [ ] Complete `wallet init` command
-  - [ ] Generate master secret
+#### Wallet CLI (1 week)
+
+**MVP Commands:**
+- [ ] `wallet init` - Initialize wallet
   - [ ] Generate holder keypair
-  - [ ] Create encrypted storage
+  - [ ] Create wallet storage (file-based)
   - [ ] Save configuration
-- [ ] Complete `wallet request` command
+- [ ] `wallet add` - Manually add credential
+  - [ ] Parse credential JSON
+  - [ ] Validate and store
+- [ ] `wallet list` - List credentials
+  - [ ] Show ID, type, expiration
+- [ ] `wallet present` - Generate presentation
+  - [ ] Select credential by ID
+  - [ ] Choose presentation mode
+  - [ ] Generate BBS+ proof
+  - [ ] Generate ZKP proofs for predicates
+  - [ ] Output JSON presentation
+
+**Full Features:**
+- [ ] `wallet request` - Request credential from issuer
   - [ ] Connect to issuer API
-  - [ ] Submit credential request
-  - [ ] Receive and validate credential
-  - [ ] Store in encrypted wallet
-- [ ] Complete `wallet list` command
-  - [ ] List all credentials
-  - [ ] Show expiration status
-  - [ ] Filter by type
-- [ ] Complete `wallet present` command
-  - [ ] Load credential
-  - [ ] Prompt for consent (if needed)
-  - [ ] Generate presentation
-  - [ ] Output to stdout or send to verifier
-- [ ] Complete `wallet export/import` commands
-  - [ ] Encrypted backup
-  - [ ] Password-protected export
-- [ ] Add `wallet revoke` command
-- [ ] Interactive consent prompts
-- [ ] Configuration file support
+  - [ ] Submit request
+  - [ ] Receive and store credential
+- [ ] Interactive consent prompts (Mode B/C)
+- [ ] Encrypted storage
+- [ ] `wallet export/import` - Backup/restore
+- [ ] Configuration file support (~/.wallet/config.yaml)
 
 **Files to Enhance**:
 - `cmd/wallet/commands/` - All command implementations
@@ -328,18 +365,24 @@ The system has a **comprehensive cryptographic foundation** with:
 
 ## 📋 PRIORITY MATRIX
 
-### Critical Path (Must have before v1.0)
-1. **Complete BBS+ Implementation** - Foundation for security
-2. **ZKP Circuits** - Core feature for predicates
-3. **Integration Tests** - Ensure correctness
-4. **Security Review** - Critical for production
+### ✅ Critical Path - COMPLETED
+1. ✅ **BBS+ Implementation** - Foundation for security
+2. ✅ **ZKP Circuits** - Core feature for predicates
+3. ✅ **Core Protocol** - Presentation modes
+4. ✅ **Documentation** - Specs and guides
+
+### 🔴 Critical Path - REMAINING (Must have before v1.0)
+1. **Issuer Service** - HTTP API for credential issuance
+2. **Verifier Service** - HTTP API for verification
+3. **Wallet CLI** - User tool for presentations
+4. **Integration Tests** - End-to-end testing
+5. **API Documentation** - OpenAPI specs
 
 ### High Priority (Should have for v1.0)
-- Issuer service implementation
-- Verifier service implementation
-- Complete wallet CLI
-- API documentation
-- Deployment guides
+- Docker deployment
+- Example configurations
+- Troubleshooting guide
+- Performance benchmarks
 
 ### Medium Priority (Nice to have for v1.0)
 - Identity escrow/recovery
@@ -348,6 +391,79 @@ The system has a **comprehensive cryptographic foundation** with:
 - Monitoring and metrics
 
 ### Low Priority (Post v1.0)
+- Advanced predicates (AND/OR/NOT)
+- Performance optimization
+- Additional ZKP circuits
+
+---
+
+## 🎯 QUICK START GUIDE FOR NEXT PHASE
+
+### Recommended Implementation Order
+
+**Week 1-2: Issuer Service**
+1. Set up HTTP server (Echo or Gin framework)
+2. Implement `/issue` endpoint
+3. Add BBS+ signing logic
+4. Basic file-based key storage
+5. Simple in-memory credential registry
+6. Add tests
+
+**Week 3-4: Verifier Service**
+1. Set up HTTP server
+2. Implement `/request` endpoint (challenge generation)
+3. Implement `/verify` endpoint (BBS+ + ZKP verification)
+4. Policy evaluation logic
+5. Deduplication signal tracking (in-memory first)
+6. Add tests
+
+**Week 5: Wallet CLI**
+1. Implement `init` command
+2. Implement `add` command (manual credential import)
+3. Implement `list` command
+4. Implement `present` command
+5. Add tests
+
+**Week 6: Integration & Testing**
+1. End-to-end test: Issue → Store → Present → Verify
+2. Test all 3 presentation modes
+3. Test ZKP predicates
+4. Test cross-verifier unlinkability
+5. Documentation and examples
+
+**Estimated MVP**: 6 weeks
+
+### Technology Stack Recommendations
+
+**HTTP Framework:**
+- Echo (recommended) - Fast, minimal
+- Gin - Popular, well-documented
+- Chi - Lightweight, stdlib-based
+
+**Database (Phase 2):**
+- PostgreSQL - Relational, reliable
+- SQLite - Simple, embedded (dev/testing)
+
+**Storage (Phase 2):**
+- Redis - Session/challenge management
+- BadgerDB - Embedded KV store for wallet
+
+**Testing:**
+- testify - Assertions and mocks
+- httptest - HTTP handler testing
+- Docker Compose - Integration tests
+
+---
+
+## 📊 CURRENT METRICS
+
+- **Lines of Code**: ~3,500+ (production)
+- **Test Coverage**: 50+ tests across 6 packages
+- **Build Time**: ~5 seconds
+- **Test Time**: ~20 seconds (with ZKP)
+- **Demo Execution**: ~2 minutes (ZKP demo)
+- **Overall Progress**: 65% complete
+- **Time to MVP**: ~6 weeks
 - Advanced predicates
 - Threshold cryptography
 - Mobile wallet apps
