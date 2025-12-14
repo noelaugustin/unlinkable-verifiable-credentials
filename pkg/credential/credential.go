@@ -10,9 +10,9 @@ import (
 )
 
 var (
-	ErrInvalidCredential   = errors.New("invalid credential")
-	ErrExpiredCredential   = errors.New("credential has expired")
-	ErrInvalidAttribute    = errors.New("invalid attribute")
+	ErrInvalidCredential = errors.New("invalid credential")
+	ErrExpiredCredential = errors.New("credential has expired")
+	ErrInvalidAttribute  = errors.New("invalid attribute")
 )
 
 // AttributeType represents the type of an attribute
@@ -55,6 +55,8 @@ type Credential struct {
 
 	// IssuerSignature is the BBS+ signature over all attributes
 	IssuerSignature *bbsplus.Signature
+	// IssuerPublicKey is the public key used to verify the signature
+	IssuerPublicKey *bbsplus.PublicKey
 	// HolderKey binds the credential to the holder's public key
 	HolderKey *ecdsa.PublicKey
 
@@ -156,25 +158,25 @@ func (c *Credential) Validate() error {
 // GetAllMessages returns all attributes as byte slices for signing/verification
 func (c *Credential) GetAllMessages() [][]byte {
 	var messages [][]byte
-	
+
 	// Include credential metadata
 	messages = append(messages, []byte(c.ID))
 	messages = append(messages, []byte(c.Type))
 	messages = append(messages, []byte(c.IssuerID))
 	messages = append(messages, []byte(c.HolderID))
-	
+
 	// Include public attributes
 	for name, attr := range c.Attributes {
 		messages = append(messages, []byte(name))
 		messages = append(messages, attr.toBytes())
 	}
-	
+
 	// Include hidden attributes
 	for name, attr := range c.HiddenAttributes {
 		messages = append(messages, []byte(name))
 		messages = append(messages, attr.toBytes())
 	}
-	
+
 	return messages
 }
 

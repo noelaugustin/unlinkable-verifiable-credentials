@@ -21,6 +21,6 @@ func main() {
 	fmt.Println("  - Add audit logging")
 	fmt.Println()
 	fmt.Println("See IMPLEMENTATION_PLAN.md for details")
-	
+
 	os.Exit(0)
 }

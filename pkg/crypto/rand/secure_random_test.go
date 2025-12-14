@@ -9,11 +9,11 @@ import (
 
 func TestSecureRandom_GenerateBytes(t *testing.T) {
 	sr := NewSecureRandom()
-	
+
 	bytes, err := sr.GenerateBytes(32)
 	require.NoError(t, err)
 	assert.Len(t, bytes, 32)
-	
+
 	// Check randomness: two generations should differ
 	bytes2, err := sr.GenerateBytes(32)
 	require.NoError(t, err)
@@ -22,11 +22,11 @@ func TestSecureRandom_GenerateBytes(t *testing.T) {
 
 func TestSecureRandom_GenerateKey(t *testing.T) {
 	sr := NewSecureRandom()
-	
+
 	key, err := sr.GenerateKey(256)
 	require.NoError(t, err)
 	assert.Len(t, key, 32)
-	
+
 	// Invalid bits
 	_, err = sr.GenerateKey(255)
 	assert.Error(t, err)

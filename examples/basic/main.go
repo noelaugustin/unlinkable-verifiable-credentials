@@ -27,7 +27,11 @@ func main() {
 		log.Fatal(err)
 	}
 
-	issuerKeypair, err := bbsplus.GenerateKeypair()
+	// Generate keypair with support for enough messages
+	// Each credential metadata field (ID, Type, IssuerID, HolderID) counts as one message
+	// Plus each attribute (name, key pairs) counts as 2 messages
+	// So we need support for: 4 metadata + (3 public * 2) + (1 hidden * 2) = 12 messages minimum
+	issuerKeypair, err := bbsplus.GenerateKeypairWithMessageCount(20)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -53,6 +57,7 @@ func main() {
 		log.Fatal(err)
 	}
 	cred.IssuerSignature = sig
+	cred.IssuerPublicKey = issuerKeypair.PublicKey
 
 	fmt.Printf("✓ Credential created: %s\n", cred.ID)
 	fmt.Printf("  Type: %s\n", cred.Type)
@@ -107,8 +112,8 @@ func demoUnlinkablePresentation(cred *credential.Credential, holderKey *ecdsa.Pr
 		RequestedAttributes: []string{"age"},
 		DeduplicationMode:   policy.ModeUnlinkable,
 		Challenge:           challenge,
-		Purpose:            "age_verification",
-		Timestamp:          time.Now(),
+		Purpose:             "age_verification",
+		Timestamp:           time.Now(),
 	}
 
 	pres, err := gen.GeneratePresentation(cred, req, holderKey, false)
@@ -135,8 +140,8 @@ func demoOptionalDeduplication(cred *credential.Credential, holderKey *ecdsa.Pri
 		RequestedAttributes: []string{"name"},
 		DeduplicationMode:   policy.ModeOptionalDedup,
 		Challenge:           challenge,
-		Purpose:            "loyalty_program",
-		Timestamp:          time.Now(),
+		Purpose:             "loyalty_program",
+		Timestamp:           time.Now(),
 	}
 
 	fmt.Println("User is prompted:")
@@ -168,8 +173,8 @@ func demoRequiredDeduplication(cred *credential.Credential, holderKey *ecdsa.Pri
 		RequestedAttributes: []string{"name", "country"},
 		DeduplicationMode:   policy.ModeRequiredDedup,
 		Challenge:           challenge,
-		Purpose:            "account_opening",
-		Timestamp:          time.Now(),
+		Purpose:             "account_opening",
+		Timestamp:           time.Now(),
 	}
 
 	fmt.Println("User sees WARNING:")
@@ -213,7 +218,7 @@ func demoUnlinkability(cred *credential.Credential, holderKey *ecdsa.PrivateKey)
 	fmt.Println("  ✓ All pseudonyms are different")
 	fmt.Println("  ✓ No verifier can correlate with another")
 	fmt.Println("  ✓ Each is deterministic for that verifier only")
-	
+
 	seen := make(map[string]bool)
 	allDifferent := true
 	for _, p := range pseudonyms {
@@ -222,7 +227,7 @@ func demoUnlinkability(cred *credential.Credential, holderKey *ecdsa.PrivateKey)
 		}
 		seen[p] = true
 	}
-	
+
 	if allDifferent {
 		fmt.Println("  ✓ Unlinkability confirmed")
 	}

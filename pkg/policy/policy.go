@@ -105,10 +105,10 @@ const (
 	OpGreaterThanOrEqual
 	OpLessThan
 	OpLessThanOrEqual
-	OpIn        // Set membership
-	OpNotIn     // Set non-membership
-	OpContains  // String contains
-	OpMatches   // Regex match
+	OpIn       // Set membership
+	OpNotIn    // Set non-membership
+	OpContains // String contains
+	OpMatches  // Regex match
 )
 
 // String returns the string representation of the operator

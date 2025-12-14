@@ -81,20 +81,20 @@ func (g *Generator) GeneratePresentation(
 	if err := req.Validate(); err != nil {
 		return nil, err
 	}
-	
+
 	if err := cred.Validate(); err != nil {
 		return nil, ErrInvalidCredential
 	}
-	
+
 	// Check consent for deduplication modes
 	if req.DeduplicationMode.RequiresConsent() && !userConsent {
 		return nil, ErrConsentRequired
 	}
-	
+
 	// Prepare disclosed attributes
 	disclosedAttrs := make(map[string]*credential.AttributeValue)
 	disclosedIndices := []int{}
-	
+
 	for i, attrName := range req.RequestedAttributes {
 		attr, exists := cred.GetAttribute(attrName)
 		if !exists {
@@ -103,18 +103,18 @@ func (g *Generator) GeneratePresentation(
 		disclosedAttrs[attrName] = attr
 		disclosedIndices = append(disclosedIndices, i)
 	}
-	
+
 	// Generate BBS+ proof with selective disclosure
 	messages := cred.GetAllMessages()
 	proof, err := cred.IssuerSignature.CreateProof(
-		nil, // PublicKey would be provided in real implementation
+		cred.IssuerPublicKey,
 		messages,
 		disclosedIndices,
 	)
 	if err != nil {
 		return nil, err
 	}
-	
+
 	// Generate deduplication signal if required
 	var deduplicationSignal string
 	if req.DeduplicationMode != policy.ModeUnlinkable {
@@ -131,7 +131,7 @@ func (g *Generator) GeneratePresentation(
 			)
 		}
 	}
-	
+
 	return &Presentation{
 		CredentialID:        cred.ID,
 		CredentialType:      cred.Type,

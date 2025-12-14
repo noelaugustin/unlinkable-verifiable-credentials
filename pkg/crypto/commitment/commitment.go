@@ -23,13 +23,13 @@ type Commitment struct {
 // NewPedersenCommitment creates a new Pedersen commitment scheme
 func NewPedersenCommitment() *PedersenCommitment {
 	g1Gen, _, _, _ := bn254.Generators()
-	
+
 	// Convert to affine
 	g := new(bn254.G1Affine).FromJacobian(&g1Gen)
-	
+
 	// For h, we use a different generator (simplified)
 	h := new(bn254.G1Affine).FromJacobian(&g1Gen)
-	
+
 	return &PedersenCommitment{
 		g: g,
 		h: h,
@@ -42,9 +42,9 @@ func (pc *PedersenCommitment) Commit(value, blinding *big.Int) *Commitment {
 	// C = g^value * h^blinding
 	gValue := new(bn254.G1Affine).ScalarMultiplication(pc.g, value)
 	hBlinding := new(bn254.G1Affine).ScalarMultiplication(pc.h, blinding)
-	
+
 	result := new(bn254.G1Affine).Add(gValue, hBlinding)
-	
+
 	return &Commitment{
 		Value:    result,
 		Blinding: blinding,
@@ -71,7 +71,7 @@ func NewHashCommitment(value, nonce []byte) *HashCommitment {
 	h.Write(value)
 	h.Write(nonce)
 	commitment := h.Sum(nil)
-	
+
 	return &HashCommitment{
 		Value: commitment,
 		Nonce: nonce,
@@ -84,12 +84,12 @@ func (hc *HashCommitment) Verify(value []byte) bool {
 	h.Write(value)
 	h.Write(hc.Nonce)
 	expected := h.Sum(nil)
-	
+
 	// Constant-time comparison
 	if len(expected) != len(hc.Value) {
 		return false
 	}
-	
+
 	var equal byte
 	for i := range expected {
 		equal |= expected[i] ^ hc.Value[i]
