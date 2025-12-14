@@ -9,7 +9,8 @@ import (
 
 func main() {
 	fmt.Println("Zero-Knowledge Proof Circuits - Comprehensive Demo")
-	fmt.Println("===================================================\n")
+	fmt.Println("===================================================")
+	fmt.Println()
 
 	// Simulate credential attributes
 	attributes := []zkp.AttributeValue{
@@ -42,7 +43,8 @@ func main() {
 	valid, _ := zkp.VerifyPredicateResult(ageResult, ageRequest)
 	if valid {
 		fmt.Println("✓ Verified: Person is at least 21")
-		fmt.Println("✓ Actual age remains hidden\n")
+		fmt.Println("✓ Actual age remains hidden")
+		fmt.Println()
 	}
 
 	// Scenario 2: Range Proof
@@ -56,7 +58,8 @@ func main() {
 	valid, _ = zkp.VerifyPredicateResult(salaryResult, salaryRequest)
 	if valid {
 		fmt.Println("✓ Verified: Salary in range")
-		fmt.Println("✓ Exact salary remains hidden\n")
+		fmt.Println("✓ Exact salary remains hidden")
+		fmt.Println()
 	}
 
 	// Scenario 3: Set Membership
@@ -70,7 +73,8 @@ func main() {
 	valid, _ = zkp.VerifyPredicateResult(countryResult, countryRequest)
 	if valid {
 		fmt.Println("✓ Verified: Country in allowed set")
-		fmt.Println("✓ Specific country remains hidden\n")
+		fmt.Println("✓ Specific country remains hidden")
+		fmt.Println()
 	}
 
 	// Scenario 4: Multiple Predicates
@@ -91,7 +95,8 @@ func main() {
 	valid, _ = zkp.VerifyMultiplePredicateResults(multiResults, multiRequests)
 	if valid {
 		fmt.Println("✓ All proofs verified")
-		fmt.Println("✓ All values remain hidden\n")
+		fmt.Println("✓ All values remain hidden")
+		fmt.Println()
 	}
 
 	// Summary
